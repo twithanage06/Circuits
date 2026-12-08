@@ -1,1 +1,0 @@
-/usr/bin/c++ -Wl,--dependency-file=CMakeFiles/circuits.dir/link.d CMakeFiles/circuits.dir/main.cpp.o CMakeFiles/circuits.dir/components.cpp.o -o circuits
