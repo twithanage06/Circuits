@@ -1,0 +1,1 @@
+/usr/bin/c++ -Wl,--dependency-file=CMakeFiles/maze.dir/link.d CMakeFiles/maze.dir/main.cpp.o CMakeFiles/maze.dir/components.cpp.o -o maze

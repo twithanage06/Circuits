@@ -1,0 +1,3 @@
+/home/thanuja/Documents/Coding/Cirucits/CMakeFiles/circuits.dir
+/home/thanuja/Documents/Coding/Cirucits/CMakeFiles/edit_cache.dir
+/home/thanuja/Documents/Coding/Cirucits/CMakeFiles/rebuild_cache.dir
