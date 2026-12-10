@@ -1,45 +1,58 @@
 #include "components.hpp"
 #include <stdexcept>
 
-
-double Resistor::get_value(){
-    return R;
+const std::string& Component::get_name() const{
+    return name;
 }
 
-double Capacitor::get_value(){
-    return C;
-}
-
-double Inductor::get_value(){
-    return L;
+const std::pair<double, double> Component::get_nodes(){
+    return {n1, n2};
 }
 
 void Resistor::stamp(std::vector<std::vector<double>>& G, std::vector<double>& I) const{
-    double g = 1/R;
-    int k1 = n1-1;
+    /*
+    Adds the conductance of the resistor to the larger conductance matrix to create a KCL equation for the respective nodes
+    Inputs:
+        G - Conductance matrix
+        I - Current matrix
+    */
+
+    double g = 1/R; //Calc conductance
+    //node to zeroth indexed matrix position conversion
+    int k1 = n1-1; 
     int k2 = n2-1;
-    if (n1){
-        G[k1][k1] += g;
+
+    if (n1){ //if either node is connected to ground it is zero so skip it
+        G[k1][k1] += g; //This node's conductance
     }
     if (n2){
         G[k2][k2] += g;
     }
     if (n1 && n2){
-        G[k1][k2] -= g;
-        G[k2][k1] -= g;
+        G[k1][k2] -= g; //how n2's voltage affects n1's current
+        G[k2][k1] -= g; //vice versa
     }
 }
 
+void Capacitor::stamp(std::vector<std::vector<double>> &/*G*/, std::vector<double> &/*I*/) const{
+    //For DC components, capacitors are an open wire
+}
+
 void CurrentSource::stamp(std::vector<std::vector<double>>& G, std::vector<double>& I) const{
+    /*
+    Add the current in this source to the current matrix
+    Inputs:
+        G - Conductance matrix
+        I - Current matrix
+    */
     int k1 = n1-1;
     int k2 = n2-1;
     if (n1){
-        I[k1] += -A;
+        I[k1] += -A; //The current source pulls current out of node 1
     }
     if (n2){
-        I[k2] += A;
+        I[k2] += A; //To give it to node 2
     }
-
 }
 
 
@@ -47,7 +60,9 @@ void Circuit::add_resistor(const std::string &name, int n1, int n2, double value
     if (n1 < 0 || n2 < 0){
         throw std::runtime_error("Node numbers can't be negative");
     }
+    //Update the max number of nodes
     nodes = std::max({nodes, n1, n2});
+    //Add a resistor to the components vector
     components.push_back(std::make_unique<Resistor>(name,n1,n2,value));
     
 }
@@ -56,11 +71,75 @@ void Circuit::add_current_source(const std::string &name, int n1, int n2, double
     if (n1 < 0 || n2 < 0){
         throw std::runtime_error("Node numbers can't be negative");
     }
+    //Update the max number of nodes
     nodes = std::max({nodes, n1, n2});
+    //Add a resistor to the components vector
     components.push_back(std::make_unique<CurrentSource>(name,n1,n2,value));
 }
 
 void Circuit::build_matrix(){
+    //Initialise the size for each matrix to start building the values in the circuit
     I.assign(nodes,0);
     G.assign(nodes, std::vector<double> (nodes,0));
+    V.assign(nodes, 0.0);
+
+    //Iterate through the components and stamp each value
+    for (int i=0; i<components.size(); i++){
+        components[i]->stamp(G,I);
+    }
+}
+
+void Circuit::solve(){
+    /*
+    Solve for the unknown voltages using Gaussian's elimination
+    */
+    //First zero everything below the diagonal
+    for (int p = 0; p < nodes; p++) { //The pivot row          
+        for (int r = p+1; r < nodes; r++) { //The rows below the pivot      
+            double m = G[r][p] / G[p][p]; //The factor in which the columns need to be multiplied by to make the cell 0
+            for (int c = p; c < nodes; c++) {  //Subtract the pivot cell multiplied the factor from the current cell
+                G[r][c] -= m*G[p][c];
+            }
+            I[r] -= m*I[p]; //Reflect the changes to current
+        }
+    }
+
+    //Now solve the triangle backwards since the node would have been calculated
+    for (int i = nodes - 1; i>=0; i--) {
+        double sum = I[i];
+        for (int j = i+1; j < nodes; j++) {
+            sum -= (G[i][j]*V[j]);
+        }
+        V[i] = sum/G[i][i];
+    }
+}
+
+double Circuit::get_voltage(const std::string& name){
+    double v1;
+    double v2;
+    std::string current_name = "";
+    int pos = 0;
+    while (current_name != name &&  pos < components.size()){ //Find the position of the name
+        pos++;
+        current_name = components[pos-1]->get_name();
+    }
+    if (current_name != name){
+        throw std::runtime_error("No component named " + name);
+    }
+    //Get the nodes the componeent is connected to
+    auto [n1, n2] = components[pos-1]->get_nodes();
+    if (n1 == 0){
+        v1 = 0;
+    } 
+    else{
+        v1 = V[n1 - 1];
+    }
+    if (n2 == 0){
+        v2 = 0;
+    } 
+    else{
+        v2 = V[n2 - 1];
+    }
+    return v1 - v2;
+    
 }
