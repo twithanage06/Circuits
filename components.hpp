@@ -50,10 +50,22 @@ class CurrentSource: public Component{
         void stamp(std::vector<std::vector<double>>& G, std::vector<double>& I) const override;
 };
 
+class VoltageSource: public Component{
+    private:
+        double V;
+        int row;
+    public:
+        VoltageSource(const std::string& name, int n1, int n2, double value): Component(name,n1,n2),  V(value) {}
+        void stamp(std::vector<std::vector<double>>& G, std::vector<double>& I) const override;
+        void row_setter(int r);
+};
+
 //The entire circuit
 class Circuit{
     private:
         int nodes = 0;
+        int size;
+        std::vector<VoltageSource*> vsources;
         std::vector<std::vector<double>> G; //The conductance where each row is a KCL equation for an node and a value is the conductance (1/R)
         std::vector<double> I; //Current at each node
         std::vector<double> V; //Voltage at each node
@@ -63,8 +75,8 @@ class Circuit{
         void add_capacitor(const std::string& name, int n1, int n2, double value);
         void add_inductor(const std::string& name, int n1, int n2, double value);
         void add_current_source(const std::string& name, int n1, int n2, double value);
+        void add_voltage_source(const std::string& name, int n1, int n2, double value);
         void build_matrix();
         void solve();
         double get_voltage(const std::string& name);
-
 };

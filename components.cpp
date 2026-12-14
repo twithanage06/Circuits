@@ -55,6 +55,24 @@ void CurrentSource::stamp(std::vector<std::vector<double>>& G, std::vector<doubl
     }
 }
 
+void VoltageSource::stamp(std::vector<std::vector<double>>& G, std::vector<double>& I) const{
+    int k1 = n1 - 1;
+    int k2 = n2 - 1;
+
+    if (n1){
+        G[k1][row] += 1;   
+        G[row][k1] += 1; 
+    }
+    if (n2){
+        G[k2][row] -= 1;   
+        G[row][k2] -= 1; 
+    }
+    I[row] += V;
+}
+
+void VoltageSource::row_setter(int r){
+    row = r;
+}
 
 void Circuit::add_resistor(const std::string &name, int n1, int n2, double value){
     if (n1 < 0 || n2 < 0){
@@ -77,12 +95,31 @@ void Circuit::add_current_source(const std::string &name, int n1, int n2, double
     components.push_back(std::make_unique<CurrentSource>(name,n1,n2,value));
 }
 
-void Circuit::build_matrix(){
-    //Initialise the size for each matrix to start building the values in the circuit
-    I.assign(nodes,0);
-    G.assign(nodes, std::vector<double> (nodes,0));
-    V.assign(nodes, 0.0);
+void Circuit::add_voltage_source(const std::string &name, int n1, int n2, double value){
+    if (n1 < 0 || n2 < 0){
+        throw std::runtime_error("Node numbers can't be negative");
+    }
+    //Update the max number of nodes
+    nodes = std::max({nodes, n1, n2});
+    //Add a resistor to the components vector
+    auto vs = std::make_unique<VoltageSource>(name, n1, n2, value);
+    vsources.push_back(vs.get());
+    components.push_back(std::move(vs));    
+}
 
+void Circuit::build_matrix(){\
+    size = nodes + vsources.size();
+
+    //Initialise the size for each matrix to start building the values in the circuit
+    I.assign(size,0);
+    G.assign(size, std::vector<double> (size,0));
+    V.assign(size, 0.0);
+
+    
+
+    for (int k=0; k<vsources.size(); k++){
+        vsources[k]->row_setter(nodes + k);
+    }
     //Iterate through the components and stamp each value
     for (int i=0; i<components.size(); i++){
         components[i]->stamp(G,I);
@@ -94,10 +131,10 @@ void Circuit::solve(){
     Solve for the unknown voltages using Gaussian's elimination
     */
     //First zero everything below the diagonal
-    for (int p = 0; p < nodes; p++) { //The pivot row          
-        for (int r = p+1; r < nodes; r++) { //The rows below the pivot      
+    for (int p = 0; p < size; p++) { //The pivot row          
+        for (int r = p+1; r < size; r++) { //The rows below the pivot      
             double m = G[r][p] / G[p][p]; //The factor in which the columns need to be multiplied by to make the cell 0
-            for (int c = p; c < nodes; c++) {  //Subtract the pivot cell multiplied the factor from the current cell
+            for (int c = p; c < size; c++) {  //Subtract the pivot cell multiplied the factor from the current cell
                 G[r][c] -= m*G[p][c];
             }
             I[r] -= m*I[p]; //Reflect the changes to current
@@ -105,9 +142,9 @@ void Circuit::solve(){
     }
 
     //Now solve the triangle backwards since the node would have been calculated
-    for (int i = nodes - 1; i>=0; i--) {
+    for (int i = size - 1; i>=0; i--) {
         double sum = I[i];
-        for (int j = i+1; j < nodes; j++) {
+        for (int j = i+1; j < size; j++) {
             sum -= (G[i][j]*V[j]);
         }
         V[i] = sum/G[i][i];
