@@ -1,5 +1,9 @@
 #include "components.hpp"
 #include <stdexcept>
+#include <cmath>
+#include <utility>
+
+
 
 const std::string& Component::get_name() const{
     return name;
@@ -37,6 +41,8 @@ void Resistor::stamp(std::vector<std::vector<double>>& G, std::vector<double>& I
 void Capacitor::stamp(std::vector<std::vector<double>> &/*G*/, std::vector<double> &/*I*/) const{
     //For DC components, capacitors are an open wire
 }
+
+
 
 void CurrentSource::stamp(std::vector<std::vector<double>>& G, std::vector<double>& I) const{
     /*
@@ -101,8 +107,18 @@ void Circuit::add_voltage_source(const std::string &name, int n1, int n2, double
     }
     //Update the max number of nodes
     nodes = std::max({nodes, n1, n2});
-    //Add a resistor to the components vector
     auto vs = std::make_unique<VoltageSource>(name, n1, n2, value);
+    vsources.push_back(vs.get());
+    components.push_back(std::move(vs));    
+}
+
+void Circuit::add_inductor(const std::string &name, int n1, int n2, double value){
+    if (n1 < 0 || n2 < 0){
+        throw std::runtime_error("Node numbers can't be negative");
+    }
+    //Update the max number of nodes
+    nodes = std::max({nodes, n1, n2});
+    auto vs = std::make_unique<Inductor>(name, n1, n2, value);
     vsources.push_back(vs.get());
     components.push_back(std::move(vs));    
 }
@@ -131,8 +147,16 @@ void Circuit::solve(){
     Solve for the unknown voltages using Gaussian's elimination
     */
     //First zero everything below the diagonal
-    for (int p = 0; p < size; p++) { //The pivot row          
-        for (int r = p+1; r < size; r++) { //The rows below the pivot      
+    for (int p = 0; p < size; p++) { //The pivot row 
+        int best = p;
+        for (int r = best+1; r < size; r++) {
+            if (std::abs(G[r][p]) > std::abs(G[best][p])) {
+                best = r;
+            }
+        }
+        std::swap(G[p], G[best]);
+        std::swap(I[p], I[best]);
+        for (int r = p+1; r < size; r++) { //The rows below the pivot   
             double m = G[r][p] / G[p][p]; //The factor in which the columns need to be multiplied by to make the cell 0
             for (int c = p; c < size; c++) {  //Subtract the pivot cell multiplied the factor from the current cell
                 G[r][c] -= m*G[p][c];
