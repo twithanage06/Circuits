@@ -5,14 +5,19 @@
 #include <algorithm>
 #include <utility>
 
+double derivative(double V_now, double V_prev, double t_now, double t_prev);
+
 //A general class for each of the components (values every component requires)
 class Component{
     protected:
         const std::string name;
         int n1, n2;
     public:
+        double across(const std::vector<double>& V) const;
         const std::string& get_name() const;
         const std::pair<double, double> get_nodes();
+        virtual double get_value() const = 0;
+        virtual double current(const std::vector<double>& V, const std::vector<double>& V_prev) const = 0;
         Component(const std::string& name,int n1, int n2): name(name), n1(n1), n2(n2) {}
         virtual void stamp(std::vector<std::vector<double>>& G, std::vector<double>& I) const = 0; //This being virtual helps the compiler know which stamp we talk about specifically without clarification
         virtual ~Component() = default;
@@ -24,6 +29,8 @@ class CurrentSource: public Component{
     public:
         CurrentSource(const std::string& name, int n1, int n2, double value): Component(name,n1,n2),  A(value) {}
         void stamp(std::vector<std::vector<double>>& G, std::vector<double>& I) const override;
+        double get_value() const override;
+        double current(const std::vector<double>& V, const std::vector<double>& V_prev) const override;
 };
 
 class VoltageSource: public Component{
@@ -33,7 +40,9 @@ class VoltageSource: public Component{
     public:
         VoltageSource(const std::string& name, int n1, int n2, double value): Component(name,n1,n2),  V(value) {}
         void stamp(std::vector<std::vector<double>>& G, std::vector<double>& I) const override;
+        double get_value() const override;
         void row_setter(int r);
+        double current(const std::vector<double>& V, const std::vector<double>& V_prev) const override;
 };
 
 class Resistor: public Component{
@@ -42,14 +51,26 @@ class Resistor: public Component{
     public:
         Resistor(const std::string& name, int n1, int n2, double value): Component(name,n1,n2),  R(value) {}
         void stamp(std::vector<std::vector<double>>& G, std::vector<double>& I) const override;
+        double get_value() const override;
+        double current(const std::vector<double>& V, const std::vector<double>& V_prev) const override;
 };
 
 class Capacitor: public Component{
     private:
         double C;
+        double dt = 0;
+        double v_prev = 0;
+        bool transient = false;
+        
+
     public:
         Capacitor(const std::string& name, int n1, int n2, double value): Component(name,n1,n2), C(value) {}
         void stamp(std::vector<std::vector<double>>& G, std::vector<double>& I) const override;
+        double get_value() const override;
+        double current(const std::vector<double>& V, const std::vector<double>& V_prev) const override;
+        void set_dt(double set_dt);
+        void set_v_prev(double set_v_prev);
+        void set_transience(bool set_flag);
 };
 
 class Inductor : public VoltageSource {
@@ -57,6 +78,8 @@ private:
     double L;
 public:
     Inductor(const std::string& name, int n1, int n2, double value): VoltageSource(name, n1, n2, 0.0), L(value) {}
+    double get_value() const override;
+    double current(const std::vector<double>& V, const std::vector<double>& V_prev) const override;
 };
 
 
@@ -66,7 +89,12 @@ class Circuit{
     private:
         int nodes = 0;
         int size;
+        double dt = 0;
+        std::vector<double> times;
+        std::vector<double> V_prev;
+        std::vector<std::vector<double>> history;
         std::vector<VoltageSource*> vsources;
+        std::vector<Capacitor*> capacitors;
         std::vector<std::vector<double>> G; //The conductance where each row is a KCL equation for an node and a value is the conductance (1/R)
         std::vector<double> I; //Current at each node
         std::vector<double> V; //Voltage at each node
@@ -79,5 +107,9 @@ class Circuit{
         void add_voltage_source(const std::string& name, int n1, int n2, double value);
         void build_matrix();
         void solve();
+        void transient(double t_end, double dt);
         double get_voltage(const std::string& name);
+        double get_current(const std::string& name);
+        double get_current(const std::string& name, double t);
+        
 };
