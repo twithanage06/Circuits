@@ -15,7 +15,7 @@ class Component{
     public:
         double across(const std::vector<double>& V) const;
         const std::string& get_name() const;
-        const std::pair<double, double> get_nodes();
+        const std::pair<int, int> get_nodes();
         virtual double get_value() const = 0;
         virtual double current(const std::vector<double>& V, const std::vector<double>& V_prev) const = 0;
         Component(const std::string& name,int n1, int n2): name(name), n1(n1), n2(n2) {}
@@ -35,13 +35,14 @@ class CurrentSource: public Component{
 
 class VoltageSource: public Component{
     private:
-        double V;
+        double E;
         int row;
     public:
-        VoltageSource(const std::string& name, int n1, int n2, double value): Component(name,n1,n2),  V(value) {}
+        VoltageSource(const std::string& name, int n1, int n2, double value): Component(name,n1,n2),  E(value) {}
         void stamp(std::vector<std::vector<double>>& G, std::vector<double>& I) const override;
         double get_value() const override;
         void row_setter(int r);
+        int get_row() const;
         double current(const std::vector<double>& V, const std::vector<double>& V_prev) const override;
 };
 
@@ -76,10 +77,17 @@ class Capacitor: public Component{
 class Inductor : public VoltageSource {
 private:
     double L;
+    double dt = 0;
+    double i_prev = 0;
+    bool transient = false;
 public:
     Inductor(const std::string& name, int n1, int n2, double value): VoltageSource(name, n1, n2, 0.0), L(value) {}
+    void stamp(std::vector<std::vector<double>>& G,std::vector<double>& I) const override;
     double get_value() const override;
-    double current(const std::vector<double>& V, const std::vector<double>& V_prev) const override;
+    void set_dt(double set_dt);
+    void set_i_prev(double set_i_prev);
+    void set_transience(bool set_flag);
+    double current(const std::vector<double>& V, const std::vector<double>& /*V_prev*/) const override;
 };
 
 
@@ -92,9 +100,11 @@ class Circuit{
         double dt = 0;
         std::vector<double> times;
         std::vector<double> V_prev;
+        std::vector<double> I_prev;
         std::vector<std::vector<double>> history;
         std::vector<VoltageSource*> vsources;
         std::vector<Capacitor*> capacitors;
+        std::vector<Inductor*> inductors; 
         std::vector<std::vector<double>> G; //The conductance where each row is a KCL equation for an node and a value is the conductance (1/R)
         std::vector<double> I; //Current at each node
         std::vector<double> V; //Voltage at each node

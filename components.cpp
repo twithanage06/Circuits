@@ -3,48 +3,6 @@
 #include <cmath>
 #include <utility>
 
-double derivative(double V_now, double V_prev, double t_now, double t_prev){
-    /*
-    Do differentiation using backwards Euler method. The accuracy depends on how small the difference is in the time values.
-    Inputs:
-    V_now - The voltage at the current time
-    V_prev - The voltage before the current time
-    t_now - The current time
-    t_prev - The previous time
-    Outputs:
-    The derivative value
-    */
-    return (V_now-V_prev)/(t_now-t_prev);
-}
-
-const std::string& Component::get_name() const{
-    return name;
-}
-
-const std::pair<double, double> Component::get_nodes(){
-    return {n1, n2};
-}
-
-double CurrentSource::get_value() const{
-    return A;
-}
-
-double CurrentSource::current(const std::vector<double>& V, const std::vector<double>& V_prev) const{
-    return A;
-}
-
-double Resistor::get_value() const{
-    return R;
-}
-
-double Resistor::current(const std::vector<double>& V, const std::vector<double>& V_prev) const{
-    return (V[n1-1]-V[n2-1])/R;
-}
-
-double Capacitor::get_value() const{
-    return C;
-}
-
 double Component::across(const std::vector<double>& V) const{
     double v1;
     double v2;
@@ -62,6 +20,39 @@ double Component::across(const std::vector<double>& V) const{
     }
     return v1 - v2;
 }
+
+int VoltageSource::get_row() const{
+    return row; 
+}
+const std::string& Component::get_name() const{
+    return name;
+}
+
+const std::pair<int, int> Component::get_nodes(){
+    return {n1, n2};
+}
+
+double CurrentSource::get_value() const{
+    return A;
+}
+
+double CurrentSource::current(const std::vector<double>& V, const std::vector<double>& V_prev) const{
+    return A;
+}
+
+double Resistor::get_value() const{
+    return R;
+}
+
+double Resistor::current(const std::vector<double>& V, const std::vector<double>& V_prev) const{
+    return across(V)/R;
+}
+
+double Capacitor::get_value() const{
+    return C;
+}
+
+
 double Capacitor::current(const std::vector<double>& V, const std::vector<double>& V_prev) const{
     if (!transient){
         return 0;
@@ -70,20 +61,21 @@ double Capacitor::current(const std::vector<double>& V, const std::vector<double
     return C*(dV/dt);
 }
 
+double Inductor::current(const std::vector<double>& V, const std::vector<double>& /*V_prev*/) const {
+    return V[get_row()];
+}
+
 double Inductor::get_value() const{
     return L;
 }
 
-double Inductor::current(const std::vector<double>& V, const std::vector<double>& V_prev) const{
-    return 0;
-}
 
 double VoltageSource::get_value() const{
-    return V;
+    return E;
 }
 
 double VoltageSource::current(const std::vector<double>& V, const std::vector<double>& V_prev) const{
-    return 0;
+    return -V[row]; //The source technically absorbs the current so it'll come out as negative, the - sign just makes it more readable
 }
 
 void Resistor::stamp(std::vector<std::vector<double>>& G, std::vector<double>& I) const{
@@ -136,7 +128,21 @@ void Capacitor::stamp(std::vector<std::vector<double>> &G, std::vector<double> &
 
 }
 
+void Inductor::stamp(std::vector<std::vector<double>> &G, std::vector<double> &I) const{
+    VoltageSource::stamp(G, I);
+    //For DC components, inductors are a short circuit
+    if (transient == false){
+        return;
+    }
+    if (dt <= 0){
+        throw std::runtime_error("Inductor " + name + ": dt not set");
+    }
+    double r = L / dt;            
+    int row = get_row();
+    G[row][row] -= r;             
+    I[row] -= r * i_prev;
 
+}
 
 void CurrentSource::stamp(std::vector<std::vector<double>>& G, std::vector<double>& I) const{
     /*
@@ -167,7 +173,7 @@ void VoltageSource::stamp(std::vector<std::vector<double>>& G, std::vector<doubl
         G[k2][row] -= 1;   
         G[row][k2] -= 1; 
     }
-    I[row] += V;
+    I[row] += E;
 }
 
 void VoltageSource::row_setter(int r){
@@ -224,9 +230,10 @@ void Circuit::add_inductor(const std::string &name, int n1, int n2, double value
     }
     //Update the max number of nodes
     nodes = std::max({nodes, n1, n2});
-    auto vs = std::make_unique<Inductor>(name, n1, n2, value);
-    vsources.push_back(vs.get());
-    components.push_back(std::move(vs));    
+    auto i = std::make_unique<Inductor>(name, n1, n2, value);
+    vsources.push_back(i.get());
+    inductors.push_back(i.get());
+    components.push_back(std::move(i));    
 }
 
 void Circuit::build_matrix(){
@@ -254,13 +261,13 @@ void Circuit::solve(){
     //First zero everything below the diagonal
     for (int p = 0; p < size; p++) { //The pivot row 
         int best = p;
-        if (std::abs(G[best][p]) < 1e-12) {
-            throw std::runtime_error("Singular matrix: check for floating nodes or missing ground");
-        }
         for (int r = best+1; r < size; r++) {
             if (std::abs(G[r][p]) > std::abs(G[best][p])) {
                 best = r;
             }
+        }
+        if (std::abs(G[best][p]) < 1e-12) {
+            throw std::runtime_error("Singular matrix: check for floating nodes or missing ground");
         }
         std::swap(G[p], G[best]);
         std::swap(I[p], I[best]);
@@ -325,7 +332,7 @@ double Circuit::get_current(const std::string& name){
     if (current_name != name){
         throw std::runtime_error("No component named " + name);
     }
-    return components[pos-1]->current(V, V_prev);
+    return components[pos-1]->current(V, V);
 }
 
 double Circuit::get_current(const std::string& name, double t){
@@ -365,12 +372,28 @@ void Capacitor::set_v_prev(double set_v_prev){
 void Capacitor::set_transience(bool flag){
     transient = flag;
 }
+
+void Inductor::set_dt(double set_dt){
+    dt = set_dt;
+}
+void Inductor::set_i_prev(double set_i_prev){
+    i_prev = set_i_prev;
+}
+void Inductor::set_transience(bool flag){
+    transient = flag;
+}
+
 void Circuit::transient(double t_end, double dt){
     this->dt = dt;
     for (int i = 0; i < capacitors.size(); i++) {
         Capacitor* cap = capacitors[i];
         cap->set_transience(true);
         cap->set_dt(dt);
+    }
+    for (int i = 0; i < inductors.size(); i++) {
+        Inductor* ind = inductors[i];
+        ind->set_transience(true);
+        ind->set_dt(dt);
     }
     times.clear();
     history.clear();
@@ -387,6 +410,9 @@ void Circuit::transient(double t_end, double dt){
 
         for (auto* cap : capacitors) {
             cap->set_v_prev(cap->across(V));
+        }
+        for (auto* ind : inductors) {
+            ind->set_i_prev(V[ind->get_row()]);
         }
     }
 }
