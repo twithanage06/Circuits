@@ -1,4 +1,5 @@
 #include "components.hpp"
+#include "visualise.hpp"
 #include <print>
 
 int main(){

@@ -1,0 +1,32 @@
+[
+{
+  "directory": "/home/thanuja/Documents/Coding/Cirucits",
+  "command": "/usr/bin/c++  -isystem /usr/include/cairo -isystem /usr/include/freetype2 -isystem /usr/include/libpng16 -isystem /usr/include/pixman-1 -std=c++23 -o CMakeFiles/circuits.dir/main.cpp.o -c /home/thanuja/Documents/Coding/Cirucits/main.cpp",
+  "file": "/home/thanuja/Documents/Coding/Cirucits/main.cpp",
+  "output": "CMakeFiles/circuits.dir/main.cpp.o"
+},
+{
+  "directory": "/home/thanuja/Documents/Coding/Cirucits",
+  "command": "/usr/bin/c++  -isystem /usr/include/cairo -isystem /usr/include/freetype2 -isystem /usr/include/libpng16 -isystem /usr/include/pixman-1 -std=c++23 -o CMakeFiles/circuits.dir/components.cpp.o -c /home/thanuja/Documents/Coding/Cirucits/components.cpp",
+  "file": "/home/thanuja/Documents/Coding/Cirucits/components.cpp",
+  "output": "CMakeFiles/circuits.dir/components.cpp.o"
+},
+{
+  "directory": "/home/thanuja/Documents/Coding/Cirucits",
+  "command": "/usr/bin/c++  -isystem /usr/include/cairo -isystem /usr/include/freetype2 -isystem /usr/include/libpng16 -isystem /usr/include/pixman-1 -std=c++23 -o CMakeFiles/tests.dir/tests.cpp.o -c /home/thanuja/Documents/Coding/Cirucits/tests.cpp",
+  "file": "/home/thanuja/Documents/Coding/Cirucits/tests.cpp",
+  "output": "CMakeFiles/tests.dir/tests.cpp.o"
+},
+{
+  "directory": "/home/thanuja/Documents/Coding/Cirucits",
+  "command": "/usr/bin/c++  -isystem /usr/include/cairo -isystem /usr/include/freetype2 -isystem /usr/include/libpng16 -isystem /usr/include/pixman-1 -std=c++23 -o CMakeFiles/tests.dir/components.cpp.o -c /home/thanuja/Documents/Coding/Cirucits/components.cpp",
+  "file": "/home/thanuja/Documents/Coding/Cirucits/components.cpp",
+  "output": "CMakeFiles/tests.dir/components.cpp.o"
+},
+{
+  "directory": "/home/thanuja/Documents/Coding/Cirucits",
+  "command": "/usr/bin/c++  -isystem /usr/include/cairo -isystem /usr/include/freetype2 -isystem /usr/include/libpng16 -isystem /usr/include/pixman-1 -std=c++23 -o CMakeFiles/vis.dir/visualise.cpp.o -c /home/thanuja/Documents/Coding/Cirucits/visualise.cpp",
+  "file": "/home/thanuja/Documents/Coding/Cirucits/visualise.cpp",
+  "output": "CMakeFiles/vis.dir/visualise.cpp.o"
+}
+]
