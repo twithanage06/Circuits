@@ -118,18 +118,18 @@ double draw_voltage_source(cairo_t* cr, double x1, double y1){
     const double RADIUS = COMPONENT_WIDTH/2;
     double c = starting_point+RADIUS;
     draw_circle(cr, c, y1, RADIUS);
-    double plus_pos = y1 - (RADIUS/2);
-    cairo_move_to(cr,c, plus_pos);
-    cairo_line_to(cr, c, plus_pos-5);
-    cairo_line_to(cr, c, plus_pos+5);
-    cairo_move_to(cr,c, plus_pos);
-    cairo_line_to(cr, c-5, plus_pos);
-    cairo_line_to(cr, c+5, plus_pos);
+    double plus_s = c+5;
+    cairo_move_to(cr,plus_s, y1);
+    cairo_line_to(cr, plus_s+10, y1);
+    cairo_move_to(cr,plus_s+5, y1);
+    cairo_line_to(cr, plus_s+5, y1+5);
+    cairo_move_to(cr,plus_s+5, y1);
+    cairo_line_to(cr, plus_s+5, y1-5);
 
-    double neg_pos = y1 + (RADIUS/2);
-    cairo_move_to(cr,c, neg_pos);
-    cairo_line_to(cr, c-5, neg_pos);
-    cairo_line_to(cr, c+5, neg_pos);
+    double neg_c = c-10;
+    cairo_move_to(cr,neg_c, y1);
+    cairo_line_to(cr, neg_c, y1-5);
+    cairo_line_to(cr, neg_c, y1+5);
     return end_point + WIRE_WIDTH;
 }
 
@@ -139,12 +139,12 @@ double draw_current_source(cairo_t* cr, double x1, double y1){
     double c = starting_point+RADIUS;
     draw_circle(cr, c, y1, RADIUS);
     cairo_move_to(cr,c, y1);
-    cairo_line_to(cr, c, y1-10);
-    cairo_line_to(cr, c, y1+10);
-    cairo_move_to(cr,c, y1-10);
-    cairo_line_to(cr, c-3, y1-5);
-    cairo_move_to(cr,c, y1-10);
-    cairo_line_to(cr, c+3, y1-5);
+    cairo_line_to(cr, c-10, y1);
+    cairo_line_to(cr, c+10, y1);
+    cairo_move_to(cr,c+10, y1);
+    cairo_line_to(cr, c+5, y1-3);
+    cairo_move_to(cr,c+10, y1);
+    cairo_line_to(cr, c+5, y1+3);
     return end_point + WIRE_WIDTH; 
 }
 
@@ -301,6 +301,7 @@ int main(){
     */
     Point p = {450, 50};
     p = draw_rotated(cr, p, Direction::Right, 'R', "R1");
+    p = draw_rotated(cr, p, Direction::Right, 'I', "Is");
     p = draw_rotated(cr, p, Direction::Down,  'C', "C1");
     p = draw_rotated(cr, p, Direction::Left,  'L', "L1");
     p = draw_rotated(cr, p, Direction::Up,    'V', "Vs");
