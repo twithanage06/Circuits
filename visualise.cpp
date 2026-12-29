@@ -27,6 +27,12 @@ void draw_dot(cairo_t* cr, double x, double y){
     cairo_fill(cr);
 }
 
+void draw_wire(cairo_t* cr, Point from, Point to) {
+    cairo_move_to(cr, from.x, from.y);
+    cairo_line_to(cr, to.x, to.y);
+    cairo_stroke(cr);
+} 
+
 void draw_label(cairo_t* cr, double x, double y, const std::string& name){
     cairo_select_font_face(cr, "Sans", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
     cairo_set_font_size(cr, 9.0);
@@ -218,7 +224,7 @@ double draw_parallel(cairo_t* cr, double x1, double y1, char c1, char c2){
     return end_point_p2+WIRE_WIDTH;
 }
 
-Point draw_rotated(cairo_t* cr, Point start, Direction dir, char type, const std::string& name) {
+Point draw_rotated(cairo_t* cr, Point start, Direction dir, char type, const std::string& name, bool flip = false) {
     const double pi = std::numbers::pi;
     const double LENGTH = 2 * WIRE_WIDTH + COMPONENT_WIDTH;
 
@@ -238,13 +244,6 @@ Point draw_rotated(cairo_t* cr, Point start, Direction dir, char type, const std
             break;
     }
 
-    cairo_save(cr);
-    cairo_translate(cr, start.x, start.y);
-    cairo_rotate(cr, angle);
-    draw_component(cr, 0, 0, type);
-    cairo_stroke(cr);
-    cairo_restore(cr);
-
     Point end = start;
     switch (dir) {
         case Direction::Right: 
@@ -260,6 +259,18 @@ Point draw_rotated(cairo_t* cr, Point start, Direction dir, char type, const std
             end = {start.x, start.y - LENGTH}; 
             break;
     }
+
+    cairo_save(cr);
+    if (flip) {
+        cairo_translate(cr, end.x, end.y);    // start from the far end...
+        cairo_rotate(cr, angle + pi);         // ...pointing back the other way
+    } else {
+        cairo_translate(cr, start.x, start.y);
+        cairo_rotate(cr, angle);
+    }
+    draw_component(cr, 0, 0, type);
+    cairo_stroke(cr);
+    cairo_restore(cr);
 
     Point mid = {(start.x + end.x) / 2, (start.y + end.y) / 2};
     double text_angle = angle;
@@ -280,35 +291,103 @@ Point draw_rotated(cairo_t* cr, Point start, Direction dir, char type, const std
     return end;
 }
 
-int main(){
+void visualise(const std::vector<std::unique_ptr<Component>>& components){
+    int component_amt = components.size();
+    const Point ORIGIN = {50, 170};
+    const int BUFFER = 100;
+    const int WIDTH = (component_amt*((WIRE_WIDTH*2)+COMPONENT_WIDTH))+BUFFER;
     const int scale = 3;
     double end_point;
-    cairo_surface_t* surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 900 * scale, 200 * scale);
+    cairo_surface_t* surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, WIDTH * scale, 250 * scale);
     cairo_t* cr = cairo_create(surface);
     cairo_scale(cr, scale, scale);
-    cairo_set_source_rgb(cr, 1, 1, 1);   // white background
+    cairo_set_source_rgb(cr, 1, 1, 1); //white background
     cairo_paint(cr);
-    /*
-    end_point = draw_voltage_source(cr, 0, 100, "Vs");
-    end_point = draw_current_source(cr, end_point, 100, "Is");
-    end_point = draw_resistor(cr, end_point, 100, "R1");
-    end_point = draw_capacitor(cr, end_point, 100, "C1");
-    end_point = draw_inductor(cr, end_point, 100, "L1");
-    end_point = draw_parallel(cr, end_point, 100, 'R', 'C', "R2", "C2");
-    end_point = draw_parallel(cr, end_point, 100, 'R', 'L', "R3", "L2");
-    end_point = draw_parallel(cr, end_point, 100, 'L', 'C', "L3", "C3");
-    draw_ground(cr, end_point, 100);
-    */
-    Point p = {450, 50};
-    p = draw_rotated(cr, p, Direction::Right, 'R', "R1");
-    p = draw_rotated(cr, p, Direction::Right, 'I', "Is");
-    p = draw_rotated(cr, p, Direction::Down,  'C', "C1");
-    p = draw_rotated(cr, p, Direction::Left,  'L', "L1");
-    p = draw_rotated(cr, p, Direction::Up,    'V', "Vs");
-    std::print("{}\n", end_point);
-    cairo_stroke(cr);
-    cairo_surface_write_to_png(surface, "test.png");
+    cairo_set_source_rgb(cr, 0, 0, 0);  
+    cairo_set_line_width(cr, 1);         
+
+    int current_node = 0;
+    char type;
+    std::string name;
+    std::vector<bool> used(components.size(), false);
+    int source = -1;
+    for (size_t i = 0; i < components.size(); i++) {
+        const auto& comp = components[i];
+        char t = comp->type();
+        if (t == 'V' || t == 'I'){
+            source = i;
+            break;
+        }
+    }
+    if (source == -1) {
+        throw std::runtime_error("No source found within added components");
+    }
+
+    used[source] = true;
+    const auto& comp = components[source];
+    auto [n1, n2] = comp->get_nodes();
+    int start_node, end_node;
+    if (components[source]->type() == 'V') {
+        start_node = n1;  
+        end_node = n2;  
+    } 
+    else {               
+        start_node = n2;
+        end_node = n1;
+    }
+    Point pos = ORIGIN;                    
+    pos = draw_rotated(cr, pos, Direction::Up, components[source]->type(), components[source]->get_name());
+    current_node = start_node;
+
+    while (current_node != end_node) {
+        int next = -1;
+        int other = -1;
+        bool forwards = false;
+
+        for (size_t i = 0; i < components.size(); i++) {
+            if (used[i]){
+                continue;
+            } 
+            auto [n1, n2] = components[i]->get_nodes();
+            if (n1 == current_node) { 
+                next = i;
+                other = n2; 
+                type = components[i]->type();
+                name = components[i]->get_name();
+                used[i] = true;
+                forwards = true;
+                break; 
+            }
+            if (n2 == current_node) { 
+                next = i; 
+                other = n1; 
+                type = components[i]->type();
+                name = components[i]->get_name();
+                used[i] = true;
+                forwards = false;
+                break; 
+            }
+        }        // draw components[next] going Right, update pos
+
+        if (next == -1) {
+            throw std::runtime_error("Circuit is not a closed loop: dead end at node " + std::to_string(current_node));
+        }
+        bool flip = false;
+        if ((type == 'V' && forwards) || (type == 'I' && !forwards)){
+            flip = true;
+        }
+
+        pos = draw_rotated(cr, pos, Direction::Right, type, name, flip);
+        current_node = other;
+        
+    }
+
+    
+    Point corner = {pos.x, ORIGIN.y};
+    draw_wire(cr, pos, corner);    
+    draw_wire(cr, corner, ORIGIN);
+
+    cairo_surface_write_to_png(surface, "circuit.png");
     cairo_destroy(cr);
     cairo_surface_destroy(surface);
-    return 0;
 }

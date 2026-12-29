@@ -5,8 +5,6 @@
 #include <algorithm>
 #include <utility>
 
-double derivative(double V_now, double V_prev, double t_now, double t_prev);
-
 //A general class for each of the components (values every component requires)
 class Component{
     protected:
@@ -18,10 +16,12 @@ class Component{
         const std::pair<int, int> get_nodes();
         virtual double get_value() const = 0;
         virtual double current(const std::vector<double>& V, const std::vector<double>& V_prev) const = 0;
+        virtual char type() const = 0;
         Component(const std::string& name,int n1, int n2): name(name), n1(n1), n2(n2) {}
         virtual void stamp(std::vector<std::vector<double>>& G, std::vector<double>& I) const = 0; //This being virtual helps the compiler know which stamp we talk about specifically without clarification
         virtual ~Component() = default;
 };
+
 //Specific component classes
 class CurrentSource: public Component{
     private:
@@ -31,6 +31,7 @@ class CurrentSource: public Component{
         void stamp(std::vector<std::vector<double>>& G, std::vector<double>& I) const override;
         double get_value() const override;
         double current(const std::vector<double>& V, const std::vector<double>& V_prev) const override;
+        char type() const override;
 };
 
 class VoltageSource: public Component{
@@ -44,6 +45,7 @@ class VoltageSource: public Component{
         void row_setter(int r);
         int get_row() const;
         double current(const std::vector<double>& V, const std::vector<double>& V_prev) const override;
+        char type() const override;
 };
 
 class Resistor: public Component{
@@ -54,6 +56,7 @@ class Resistor: public Component{
         void stamp(std::vector<std::vector<double>>& G, std::vector<double>& I) const override;
         double get_value() const override;
         double current(const std::vector<double>& V, const std::vector<double>& V_prev) const override;
+        char type() const override;
 };
 
 class Capacitor: public Component{
@@ -72,6 +75,7 @@ class Capacitor: public Component{
         void set_dt(double set_dt);
         void set_v_prev(double set_v_prev);
         void set_transience(bool set_flag);
+        char type() const override;
 };
 
 class Inductor : public VoltageSource {
@@ -88,9 +92,8 @@ public:
     void set_i_prev(double set_i_prev);
     void set_transience(bool set_flag);
     double current(const std::vector<double>& V, const std::vector<double>& /*V_prev*/) const override;
+    char type() const override;
 };
-
-
 
 //The entire circuit
 class Circuit{
@@ -121,5 +124,6 @@ class Circuit{
         double get_voltage(const std::string& name);
         double get_current(const std::string& name);
         double get_current(const std::string& name, double t);
+        const std::vector<std::unique_ptr<Component>>& get_components() const;
         
 };

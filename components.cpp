@@ -52,6 +52,25 @@ double Capacitor::get_value() const{
     return C;
 }
 
+char VoltageSource::type() const{
+    return 'V';
+}  
+
+char CurrentSource::type() const{
+    return 'I';
+}  
+
+char Resistor::type() const{
+    return 'R';
+}   
+
+char Capacitor::type() const{
+    return 'C';
+}  
+
+char Inductor::type() const{
+    return 'L';
+}  
 
 double Capacitor::current(const std::vector<double>& V, const std::vector<double>& V_prev) const{
     if (!transient){
@@ -415,4 +434,8 @@ void Circuit::transient(double t_end, double dt){
             ind->set_i_prev(V[ind->get_row()]);
         }
     }
+}
+
+const std::vector<std::unique_ptr<Component>>& Circuit::get_components() const {
+    return components;
 }

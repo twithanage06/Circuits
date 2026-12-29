@@ -4,11 +4,12 @@
 
 int main(){
     Circuit c;
-    c.add_voltage_source("V1", 1, 0, 5);
+    c.add_voltage_source("Vs", 0, 1, 5);
     c.add_resistor("R1", 1, 2, 1000);
-    c.add_inductor("L1", 2, 0, 1);
-    c.transient(0.005, 1e-5);
-    double ans =  c.get_current("L1", 1e-3);
-    std::print("{}\n",ans);
+    c.add_capacitor("C1", 2, 3, 10);
+    c.add_inductor("L1", 3, 4, 1);
+    c.add_current_source("Is", 4, 5, 10);
+    c.add_voltage_source("V2", 5, 0, 1);
+    visualise(c.get_components());
     return 0;
 }
