@@ -4,12 +4,11 @@
 
 int main(){
     Circuit c;
-    c.add_voltage_source("Vs", 0, 1, 5);
-    c.add_resistor("R1", 1, 2, 1000);
-    c.add_capacitor("C1", 2, 3, 10);
-    c.add_inductor("L1", 3, 4, 1);
-    c.add_current_source("Is", 4, 5, 10);
-    c.add_voltage_source("V2", 5, 0, 1);
+    c.add_voltage_source("V1", 1, 0, 5);
+    c.add_resistor("R1", 1, 2, 100);
+    c.add_resistor("R2", 2, 3, 100);
+    c.add_resistor("R3", 3, 0, 100);
+    c.add_resistor("R4", 2, 0, 100);   // R4 is in parallel with (R2 + R3)
     visualise(c.get_components());
     return 0;
 }

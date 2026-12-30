@@ -13,7 +13,7 @@ class Component{
     public:
         double across(const std::vector<double>& V) const;
         const std::string& get_name() const;
-        const std::pair<int, int> get_nodes();
+        const std::pair<int, int> get_nodes() const;
         virtual double get_value() const = 0;
         virtual double current(const std::vector<double>& V, const std::vector<double>& V_prev) const = 0;
         virtual char type() const = 0;
@@ -112,6 +112,7 @@ class Circuit{
         std::vector<double> I; //Current at each node
         std::vector<double> V; //Voltage at each node
         std::vector<std::unique_ptr<Component>> components; //The components that make the circuit
+        const Component* find(const std::string& name) const;
     public:
         void add_resistor(const std::string& name, int n1, int n2, double value);
         void add_capacitor(const std::string& name, int n1, int n2, double value);
@@ -124,6 +125,9 @@ class Circuit{
         double get_voltage(const std::string& name);
         double get_current(const std::string& name);
         double get_current(const std::string& name, double t);
+        int get_node_amt();
         const std::vector<std::unique_ptr<Component>>& get_components() const;
         
 };
+
+

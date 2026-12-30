@@ -200,30 +200,6 @@ double draw_component(cairo_t* cr, double x1, double y1, char c1){
     return end_point;
 }
 
-double draw_parallel(cairo_t* cr, double x1, double y1, char c1, char c2){
-    double y_p1 = y1-25;
-    double y_p2 = y1+25;
-    cairo_move_to(cr,x1, y1);
-    draw_dot(cr,x1,y1);
-    cairo_move_to(cr,x1, y1);
-    cairo_line_to(cr, x1, y_p1);
-    double end_point_p1 = draw_component(cr, x1, y_p1,c1);
-    cairo_move_to(cr,end_point_p1, y_p1);
-    cairo_line_to(cr, end_point_p1, y1);
-
-    cairo_move_to(cr,x1, y1);
-    cairo_line_to(cr, x1, y_p2);
-    double end_point_p2 = draw_component(cr, x1, y_p2,c2);
-    cairo_move_to(cr,end_point_p2, y1);
-    draw_dot(cr,end_point_p2, y1);
-    cairo_move_to(cr,end_point_p2, y_p2);
-    cairo_line_to(cr, end_point_p2, y1);
-    
-    cairo_move_to(cr, end_point_p2, y1);
-    cairo_line_to(cr, end_point_p2+WIRE_WIDTH, y1);   
-    return end_point_p2+WIRE_WIDTH;
-}
-
 Point draw_rotated(cairo_t* cr, Point start, Direction dir, char type, const std::string& name, bool flip = false) {
     const double pi = std::numbers::pi;
     const double LENGTH = 2 * WIRE_WIDTH + COMPONENT_WIDTH;
@@ -291,25 +267,134 @@ Point draw_rotated(cairo_t* cr, Point start, Direction dir, char type, const std
     return end;
 }
 
-void visualise(const std::vector<std::unique_ptr<Component>>& components){
-    int component_amt = components.size();
-    const Point ORIGIN = {50, 170};
-    const int BUFFER = 100;
-    const int WIDTH = (component_amt*((WIRE_WIDTH*2)+COMPONENT_WIDTH))+BUFFER;
-    const int scale = 3;
-    double end_point;
-    cairo_surface_t* surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, WIDTH * scale, 250 * scale);
-    cairo_t* cr = cairo_create(surface);
-    cairo_scale(cr, scale, scale);
-    cairo_set_source_rgb(cr, 1, 1, 1); //white background
-    cairo_paint(cr);
-    cairo_set_source_rgb(cr, 0, 0, 0);  
-    cairo_set_line_width(cr, 1);         
+bool same_node(int a,int b){
+    return a==b;
+}
 
-    int current_node = 0;
-    char type;
-    std::string name;
-    std::vector<bool> used(components.size(), false);
+bool try_parallel(std::vector<Block>& blocks) {
+    for (size_t i = 0; i < blocks.size(); i++) {
+        for (size_t j = i + 1; j < blocks.size(); j++) {
+            const Block& a = blocks[i];
+            const Block& b = blocks[j];
+            bool same = (a.n1 == b.n1 && a.n2 == b.n2);
+            bool swapped = (a.n1 == b.n2 && a.n2 == b.n1);
+            if (same || swapped) {
+                Block merged = {Type::Parallel, a.n1, a.n2, nullptr, {}};
+                for (const Block* x : {&a, &b}) {
+                    if (x->branch == Type::Parallel) {
+                        for (const Block& child : x->children) {
+                            merged.children.push_back(child);
+                        }
+                    }
+                    else {
+                        merged.children.push_back(*x);
+                    }
+                }
+                blocks.erase(blocks.begin() + j);
+                blocks.erase(blocks.begin() + i);
+                blocks.push_back(merged);
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+bool try_series(std::vector<Block>& blocks, int top, int bottom, int max_node) {
+    // 1. count how many blocks touch each node
+    std::vector<int> count(max_node + 1, 0);
+    for (const Block& blk : blocks) {
+        count[blk.n1]++;
+        count[blk.n2]++;
+    }
+
+    for (int m = 0; m <= max_node; m++) {
+        if (count[m] != 2 || m == top || m == bottom){
+            continue;
+        } 
+        int i = -1, j = -1;
+        for (size_t k = 0; k < blocks.size(); k++) {
+            if (blocks[k].n1 == m || blocks[k].n2 == m) {
+                if (i == -1){
+                    i = k; 
+                }
+                else{
+                    j = k;
+                }             
+            }
+        }
+        if (j == -1){
+            continue;
+        } 
+
+        const Block& a = blocks[i];
+        const Block& b = blocks[j];
+        int a_outer;
+        int b_outer;
+        if (a.n1 == m){
+            a_outer = a.n2;
+        } 
+        else{
+            a_outer = a.n1;
+        }
+        if (b.n1 == m){
+            b_outer = b.n2;
+        } 
+        else{
+            b_outer = b.n1;
+        }
+
+        Block merged = {Type::Series, a_outer, b_outer, nullptr, {a, b}};
+
+        blocks.erase(blocks.begin() + j);
+        blocks.erase(blocks.begin() + i);
+        blocks.push_back(merged);
+        return true;
+    }
+    return false;
+}
+
+double block_width(const Block& b) {
+    const double LENGTH = 2 * WIRE_WIDTH + COMPONENT_WIDTH;
+    if (b.branch == Type::Single){
+        return LENGTH;
+    } 
+    double w = 0;
+    for (const Block& c : b.children) {
+        if (b.branch == Type::Series){
+            w += block_width(c); 
+        }
+        else{
+            w = std::max(w, block_width(c)); 
+        }                              
+    }
+    return w;
+}
+
+double block_height(const Block& b) {
+    const double ROW = COMPONENT_WIDTH + 30;   
+    if (b.branch == Type::Single){
+        return ROW;
+    } 
+    double h = 0;
+    for (const Block& c : b.children) {
+        if (b.branch == Type::Parallel){
+            h += block_height(c);
+        }
+        else{
+            h = std::max(h, block_height(c));
+        }
+    }
+    return h;
+}
+
+Block build_layout(const std::vector<std::unique_ptr<Component>>& components){
+    int max_node = 0;
+    for (const auto& NODE: components){
+        auto [n1, n2] = NODE->get_nodes();
+        max_node = std::max({max_node, n1, n2});
+    }
+
     int source = -1;
     for (size_t i = 0; i < components.size(); i++) {
         const auto& comp = components[i];
@@ -323,9 +408,8 @@ void visualise(const std::vector<std::unique_ptr<Component>>& components){
         throw std::runtime_error("No source found within added components");
     }
 
-    used[source] = true;
-    const auto& comp = components[source];
-    auto [n1, n2] = comp->get_nodes();
+    const auto& anchor = components[source];
+    auto [n1, n2] = anchor->get_nodes();
     int start_node, end_node;
     if (components[source]->type() == 'V') {
         start_node = n1;  
@@ -335,57 +419,188 @@ void visualise(const std::vector<std::unique_ptr<Component>>& components){
         start_node = n2;
         end_node = n1;
     }
-    Point pos = ORIGIN;                    
-    pos = draw_rotated(cr, pos, Direction::Up, components[source]->type(), components[source]->get_name());
-    current_node = start_node;
 
-    while (current_node != end_node) {
-        int next = -1;
-        int other = -1;
-        bool forwards = false;
-
-        for (size_t i = 0; i < components.size(); i++) {
-            if (used[i]){
-                continue;
-            } 
-            auto [n1, n2] = components[i]->get_nodes();
-            if (n1 == current_node) { 
-                next = i;
-                other = n2; 
-                type = components[i]->type();
-                name = components[i]->get_name();
-                used[i] = true;
-                forwards = true;
-                break; 
-            }
-            if (n2 == current_node) { 
-                next = i; 
-                other = n1; 
-                type = components[i]->type();
-                name = components[i]->get_name();
-                used[i] = true;
-                forwards = false;
-                break; 
-            }
-        }        // draw components[next] going Right, update pos
-
-        if (next == -1) {
-            throw std::runtime_error("Circuit is not a closed loop: dead end at node " + std::to_string(current_node));
-        }
-        bool flip = false;
-        if ((type == 'V' && forwards) || (type == 'I' && !forwards)){
-            flip = true;
-        }
-
-        pos = draw_rotated(cr, pos, Direction::Right, type, name, flip);
-        current_node = other;
-        
+    std::vector<Block> blocks;
+    for (const auto& comp : components) {
+        if (comp.get() == anchor.get()){
+            continue;
+        } 
+        auto [n1, n2] = comp->get_nodes();
+        blocks.push_back({Type::Single, n1, n2, comp.get(), {}});
     }
 
-    
-    Point corner = {pos.x, ORIGIN.y};
-    draw_wire(cr, pos, corner);    
-    draw_wire(cr, corner, ORIGIN);
+    bool changed = true;
+    while (changed) {
+        changed = try_parallel(blocks) || try_series(blocks, start_node, end_node, max_node);
+    }
+
+    if (blocks.size() != 1) {
+        throw std::runtime_error("Circuit isn't series-parallel, can't lay out");
+    }
+    return blocks[0];
+}
+
+Point draw_block(cairo_t* cr, const Block& b, Point start, int from_node, bool is_last) {
+    if (b.branch == Type::Single) {
+        auto [n1, n2] = b.comp->get_nodes();
+        bool forwards = (n1 == from_node);
+        char t = b.comp->type();
+        bool flip = (t == 'V' && forwards) || (t == 'I' && !forwards);
+        return draw_rotated(cr, start, Direction::Right, t, b.comp->get_name(), flip);
+    }
+
+    if (b.branch == Type::Series) {
+        std::vector<const Block*> order;
+        for (const Block& c : b.children) {
+            order.push_back(&c);
+        }
+        if (from_node == b.n2) {
+            std::reverse(order.begin(), order.end());
+        }
+        Point pos = start;
+        int node = from_node;
+        for (size_t k = 0; k < order.size(); k++) {
+            const Block* c = order[k];
+            bool last_child = is_last && (k == order.size() - 1);
+            pos = draw_block(cr, *c, pos, node, last_child);
+            if (c->n1 == node) {
+                node = c->n2;
+            }
+            else {
+                node = c->n1;
+            }
+        }
+        return pos;
+    }
+
+    double W = block_width(b);
+    double right_x = start.x + W;
+    double y = start.y;
+    for (const Block& c : b.children) {
+        Point branch_start = {start.x, y};
+        if (y != start.y) {
+            draw_wire(cr, start, branch_start);
+        }
+        Point e = draw_block(cr, c, branch_start, from_node);
+        draw_wire(cr, e, {right_x, y});
+        if (y != start.y) {
+            draw_wire(cr, {right_x, y}, {right_x, start.y});
+        }
+        if (y != start.y && &c != &b.children.back()) {
+            draw_dot(cr, start.x, y);
+            draw_dot(cr, right_x, y);
+        }
+        y += block_height(c);
+    }
+    draw_dot(cr, start.x, start.y);
+    if (!is_last) {
+        draw_dot(cr, right_x, start.y);
+    }
+    return {right_x, start.y};
+}
+
+void print_block(const Block& b, int depth) {
+    std::string indent(depth * 2, ' ');
+    if (b.branch == Type::Single) {
+        std::print("{}{} ({}–{})\n", indent, b.comp->get_name(), b.n1, b.n2);
+    } else {
+        std::print("{}{} ({}–{})\n", indent, b.branch == Type::Series ? "Series" : "Parallel", b.n1, b.n2);
+        for (const Block& child : b.children) {
+            print_block(child, depth + 1);
+        }
+    }
+}
+
+const Block* last_block(const Block& b, int from_node) {
+    if (b.branch != Type::Series) {
+        return &b;
+    }
+    std::vector<const Block*> order;
+    for (const Block& c : b.children) {
+        order.push_back(&c);
+    }
+    if (from_node == b.n2) {
+        std::reverse(order.begin(), order.end());
+    }
+    int node = from_node;
+    for (size_t k = 0; k + 1 < order.size(); k++) {
+        if (order[k]->n1 == node) {
+            node = order[k]->n2;
+        }
+        else {
+            node = order[k]->n1;
+        }
+    }
+    return last_block(*order.back(), node);
+}
+
+void visualise(const std::vector<std::unique_ptr<Component>>& components){
+    const double LENGTH = 2 * WIRE_WIDTH + COMPONENT_WIDTH;
+    const double ROW = COMPONENT_WIDTH + 30;
+    const double MARGIN = 20;
+    const double LABEL_SPACE = COMPONENT_WIDTH / 2 + 20;
+    const double STUB = WIRE_WIDTH;
+    const int scale = 3;
+
+    int source = -1;
+    for (size_t i = 0; i < components.size(); i++) {
+        char t = components[i]->type();
+        if (t == 'V' || t == 'I') {
+            source = i;
+            break;
+        }
+    }
+    if (source == -1) {
+        throw std::runtime_error("No source found within added components");
+    }
+
+    const auto& anchor = components[source];
+    auto [n1, n2] = anchor->get_nodes();
+    int start_node;
+    if (anchor->type() == 'V') {
+        start_node = n1;
+    }
+    else {
+        start_node = n2;
+    }
+
+    Block root = build_layout(components);
+    double lowest_branch = block_height(root) - ROW;
+    double circuit_w = STUB + block_width(root);
+    double circuit_h = std::max(LENGTH, lowest_branch + COMPONENT_WIDTH / 2 + 20);
+
+    const Point ORIGIN = {MARGIN + LABEL_SPACE, MARGIN + LABEL_SPACE + LENGTH};
+    double top_y = ORIGIN.y - LENGTH;
+    double bottom_y = top_y + circuit_h;
+
+    int width = static_cast<int>(ORIGIN.x + circuit_w + MARGIN);
+    int height = static_cast<int>(bottom_y + MARGIN);
+
+    cairo_surface_t* surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, width * scale, height * scale);
+    cairo_t* cr = cairo_create(surface);
+    cairo_scale(cr, scale, scale);
+    cairo_set_source_rgb(cr, 1, 1, 1);
+    cairo_paint(cr);
+    cairo_set_source_rgb(cr, 0, 0, 0);
+    cairo_set_line_width(cr, 1);
+
+    Point top = draw_rotated(cr, ORIGIN, Direction::Up, anchor->type(), anchor->get_name());
+
+    Point a = {top.x + STUB, top.y};
+    draw_wire(cr, top, a);
+    Point end = draw_block(cr, root, a, start_node, true);
+
+    draw_wire(cr, end, {end.x, bottom_y});
+    draw_wire(cr, {end.x, bottom_y}, {ORIGIN.x, bottom_y});
+    if (bottom_y > ORIGIN.y) {
+        draw_wire(cr, {ORIGIN.x, bottom_y}, ORIGIN);
+    }
+
+    const Block* last = last_block(root, start_node);
+    if (last->branch == Type::Parallel) {
+        double drop = block_height(*last) - block_height(last->children.back());
+        draw_dot(cr, end.x, end.y + drop);
+    }
 
     cairo_surface_write_to_png(surface, "circuit.png");
     cairo_destroy(cr);

@@ -3,6 +3,19 @@
 #include <cmath>
 #include <utility>
 
+const Component* Circuit::find(const std::string& name) const{
+    std::string current_name = "";
+    int pos = 0;
+    while (current_name != name &&  pos < components.size()){ //Find the position of the name
+        pos++;
+        current_name = components[pos-1]->get_name();
+    }
+    if (current_name != name){
+        throw std::runtime_error("No component named " + name);
+    }
+    return components[pos-1].get();
+}
+
 double Component::across(const std::vector<double>& V) const{
     double v1;
     double v2;
@@ -28,7 +41,7 @@ const std::string& Component::get_name() const{
     return name;
 }
 
-const std::pair<int, int> Component::get_nodes(){
+const std::pair<int, int> Component::get_nodes() const{
     return {n1, n2};
 }
 
@@ -310,65 +323,17 @@ void Circuit::solve(){
 }
 
 double Circuit::get_voltage(const std::string& name){
-    double v1;
-    double v2;
-    std::string current_name = "";
-    int pos = 0;
-    while (current_name != name &&  pos < components.size()){ //Find the position of the name
-        pos++;
-        current_name = components[pos-1]->get_name();
-    }
-    if (current_name != name){
-        throw std::runtime_error("No component named " + name);
-    }
-    //Get the nodes the componeent is connected to
-    auto [n1, n2] = components[pos-1]->get_nodes();
-    if (n1 == 0){
-        v1 = 0;
-    } 
-    else{
-        v1 = V[n1 - 1];
-    }
-    if (n2 == 0){
-        v2 = 0;
-    } 
-    else{
-        v2 = V[n2 - 1];
-    }
-    return v1 - v2;
-    
+    return find(name)->across(V);  
 }
 
 double Circuit::get_current(const std::string& name){
-    double c1;
-    double c2;
-    std::string current_name = "";
-    int pos = 0;
-    while (current_name != name &&  pos < components.size()){ //Find the position of the name
-        pos++;
-        current_name = components[pos-1]->get_name();
-    }
-    if (current_name != name){
-        throw std::runtime_error("No component named " + name);
-    }
-    return components[pos-1]->current(V, V);
+    return find(name)->current(V,V);
 }
 
 double Circuit::get_current(const std::string& name, double t){
     int idx = std::lround(t/dt);
     if (idx >= history.size()){
         throw std::runtime_error("Requested time out of recorded history range");
-    }
-    double c1;
-    double c2;
-    std::string current_name = "";
-    int pos = 0;
-    while (current_name != name &&  pos < components.size()){ //Find the position of the name
-        pos++;
-        current_name = components[pos-1]->get_name();
-    }
-    if (current_name != name){
-        throw std::runtime_error("No component named " + name);
     }
     const std::vector<double>& now = history[idx];
     std::vector<double> prev;
@@ -379,7 +344,7 @@ double Circuit::get_current(const std::string& name, double t){
         prev = history[idx - 1];
     }
 
-    return components[pos-1]->current(now, prev);
+    return find(name)->current(now,prev);
 }
 
 void Capacitor::set_dt(double set_dt){
@@ -438,4 +403,8 @@ void Circuit::transient(double t_end, double dt){
 
 const std::vector<std::unique_ptr<Component>>& Circuit::get_components() const {
     return components;
+}
+
+int Circuit::get_node_amt(){
+    return nodes+1;
 }
