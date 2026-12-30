@@ -1,7 +1,28 @@
 #include "components.hpp"
 #include <stdexcept>
 #include <cmath>
+#include <string>
 #include <utility>
+
+const std::pair<std::string, std::string> split(const std::string& phrase, char obj){
+    bool found = false;
+    std::string left;
+    std::string right;
+    for (const auto& c: phrase){
+        if (found){
+            right += c;
+        }
+        else{
+            if (c == obj){
+                found = true;
+            }
+            else{
+                left += c;
+            }
+        }
+    }
+    return {left, right};
+}
 
 const Component* Circuit::find(const std::string& name) const{
     std::string current_name = "";

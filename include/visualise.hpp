@@ -6,6 +6,7 @@
 #include <vector>
 #include <memory>
 #include <print>
+#include <cairo-svg.h>
 
 struct Point {
     double x, y;
@@ -44,7 +45,7 @@ double draw_current_source(cairo_t* cr, double x1, double y1);
 void draw_ground(cairo_t* cr, double x1, double y1);
 
 Point draw_block(cairo_t* cr, const Block& b, Point start, int from_node, bool is_last = false);
-void visualise(const std::vector<std::unique_ptr<Component>>& components);
+void visualise(const std::vector<std::unique_ptr<Component>>& components, const std::string& FILE_NAME);
 bool try_parallel(std::vector<Block>& blocks);
 bool try_series(std::vector<Block>& blocks, int top, int bottom, int max_node);
 

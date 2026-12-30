@@ -9,8 +9,10 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(CAIRO REQUIRED IMPORTED_TARGET cairo)
 
-add_executable(circuits main.cpp components.cpp visualise.cpp) 
-add_executable(tests tests.cpp components.cpp)
+include_directories(include)
+
+add_executable(circuits examples/main.cpp src/components.cpp src/visualise.cpp)
+add_executable(tests tests.cpp src/components.cpp src/visualise.cpp)
 
 
 target_link_libraries(circuits PRIVATE PkgConfig::CAIRO)

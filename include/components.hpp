@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <utility>
 
+const std::pair<std::string, std::string> split(const std::string& phrase, char obj);
+
 //A general class for each of the components (values every component requires)
 class Component{
     protected:
@@ -99,11 +101,9 @@ public:
 class Circuit{
     private:
         int nodes = 0;
-        int size;
+        int size = 0;
         double dt = 0;
         std::vector<double> times;
-        std::vector<double> V_prev;
-        std::vector<double> I_prev;
         std::vector<std::vector<double>> history;
         std::vector<VoltageSource*> vsources;
         std::vector<Capacitor*> capacitors;
