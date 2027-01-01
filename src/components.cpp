@@ -516,16 +516,18 @@ void Circuit::transient(double t_end, double dt){
     */
     this->dt = dt;
     //Change behaviour from DC to transient
-    for (int i = 0; i < capacitors.size(); i++) {
-        Capacitor* cap = capacitors[i];
+    this->dt = dt;
+    for (auto* cap : capacitors) {
         cap->set_transience(true);
         cap->set_dt(dt);
+        cap->set_v_prev(0.0); 
     }
-    for (int i = 0; i < inductors.size(); i++) {
-        Inductor* ind = inductors[i];
+    for (auto* ind : inductors) {
         ind->set_transience(true);
         ind->set_dt(dt);
+        ind->set_i_prev(0.0); 
     }
+
     times.clear();
     history.clear();
 
