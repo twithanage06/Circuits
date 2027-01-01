@@ -24,4 +24,3 @@ before-all = "dnf install -y cairo-devel"
 
 [tool.cibuildwheel.macos]
 before-all = "brew install cairo pkgconf"
-environment = { MACOSX_DEPLOYMENT_TARGET = "$(sw_vers -productVersion | cut -d. -f1).0" }
