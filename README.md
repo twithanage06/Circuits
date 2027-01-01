@@ -59,10 +59,11 @@ c.add_resistor("R1", 1, 2, ohms=1000)
 c.add_resistor("R2", 2, 0, ohms=1000)
 
 c.solve()
-c.visualise(c.get_components(), "dc_divider.png")
+c.visualise(c.get_components(), "dc_divider.svg")
 print(c.voltage("R2")) #2.5
 print(c.current("R1")) #0.0025
 ```
+![DC Divider example](https://github.com/twithanage06/stampsim/blob/main/imgs/voltage_divider.svg)
 ### RC Circuit Charging (Transient Behaviour)
 ```
 import stampsim
