@@ -3,21 +3,16 @@ requires = ["scikit-build-core>=0.10", "pybind11>=2.12"]
 build-backend = "scikit_build_core.build"
 
 [project]
-name = "circuitsim"
-version = "0.1.0"
-description = "A circuit simulator with DC/transient analysis and schematic drawing"
-requires-python = ">=3.9"
-
-[tool.scikit-build]
-wheel.packages = ["python/circuitsim"]
-
-[project]
 name = "stampsim"
 version = "0.1.0"
 description = "A circuit simulator with DC/transient analysis and schematic drawing"
 readme = "README.md"
+license = "MIT"
 requires-python = ">=3.10"
 authors = [{ name = "Thanuja Withanage" }]
+
+[tool.scikit-build]
+wheel.packages = ["python/stampsim"]
 
 [tool.cibuildwheel]
 build = "cp310-* cp311-* cp312-* cp313-*"
