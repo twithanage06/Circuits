@@ -168,7 +168,7 @@ double Resistor::current(const std::vector<double>& V, const std::vector<double>
 }
 
 double Capacitor::current(const std::vector<double>& V, const std::vector<double>& V_prev) const{
-    if (!transient){ //in DC a capacitor acts as an open circuit so no current goes through it
+    if (dt <=0){ //in DC a capacitor acts as an open circuit so no current goes through it or transient hasn't been run yet
         return 0;
     }
     double dV = across(V) - across(V_prev);
