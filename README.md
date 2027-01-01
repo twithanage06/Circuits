@@ -21,7 +21,7 @@ pip install .
 - Node 0 is always ground and every circuit must have a path back to it
 - Voltage sources are added as (name, plus, minus, volts) meaning the first node is positive
 - Current sources are added as (name, from_node, to_node, amps) meaning current flows from the first node to the second through the source
-- Currents are positive when flowing from n1 to n2 where n1 < n2. This means negative currents are flowing the other way
+- Currents are positive when flowing from the first node to the second node you gave when adding the component. A negative value means it flows the other way.
 - When the source is delivering power, the current in a voltage source is positive (leaves the + terminal)
 
 ## Functions
@@ -63,7 +63,7 @@ c.visualise(c.get_components(), "dc_divider.svg")
 print(c.voltage("R2")) #2.5
 print(c.current("R1")) #0.0025
 ```
-![DC Divider example](https://github.com/twithanage06/stampsim/blob/main/imgs/voltage_divider.svg)
+![DC Divider example](https://raw.githubusercontent.com/twithanage06/stampsim/main/imgs/voltage_divider.svg)
 ### RC Circuit Charging (Transient Behaviour)
 ```
 import stampsim
@@ -75,7 +75,7 @@ c.add_resistor("R1", 1, 2, ohms=1000)
 c.add_capacitor("C1", 2, 0, farads=1e-6)
 
 c.transient(t_end=0.005, dt=1e-5)
-plt.plot(c.times, c.get_voltage_history("C1"))
+plt.plot(c.times, c.voltages("C1"))
 plt.xlabel("time (s)")
 plt.ylabel("capacitor voltage (V)")
 plt.show()
