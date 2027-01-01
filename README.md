@@ -63,7 +63,7 @@ c.visualise(c.get_components(), "dc_divider.svg")
 print(c.voltage("R2")) #2.5
 print(c.current("R1")) #0.0025
 ```
-![DC Divider example](https://github.com/twithanage06/stampsim/blob/main/imgs/voltage_divider.svg)
+![DC Divider example](https://raw.githubusercontent.com/twithanage06/stampsim/main/imgs/voltage_divider.svg)
 ### RC Circuit Charging (Transient Behaviour)
 ```
 import stampsim
