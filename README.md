@@ -23,6 +23,7 @@ pip install .
 - Current sources are added as (name, from_node, to_node, amps) meaning current flows from the first node to the second through the source
 - Currents are positive when flowing from the first node to the second node you gave when adding the component. A negative value means it flows the other way.
 - When the source is delivering power, the current in a voltage source is positive (leaves the + terminal)
+- There can't be any gaps in the nodes. So it must go up consecutively from 0
 
 ## Functions
 |Method|Description|
@@ -31,14 +32,13 @@ pip install .
 |`add_capacitor(name, n1, n2, farads)`|Adds a capacitor to the current circuit between node `n1` to node `n2` with a value of `farads`|
 |`add_inductor(name, n1, n2, henries)`|Adds an inductor to the current circuit between node `n1` to node `n2` with a value of `henries`|
 | `add_voltage_source(name, plus, minus, volts)` |Adds a voltage source with its + terminal at node `plus` and its − terminal at node `minus`, holding them `volts` apart|
-| `add_voltage_source(name, from_node, to_node, amps)` |Adds a current source pushing current from the node `from_node` to `to_node` with a value of `amps`|
+| `add_current_source(name, from_node, to_node, amps)` |Adds a current source pushing current from the node `from_node` to `to_node` with a value of `amps`|
 |`solve()`|Run a DC analysis|
 |`transient(t_end, dt)`|Simulate transient behaviour from time = 0 to time = `t_end` with steps of `dt`|
 |`voltage(name) / voltage(name, t)`|Gets voltage across a component at time = `t`|
 |`current(name) / current(name, t)`|Gets current across a component at time = `t`|
 |`get_voltage_history(name) / get_current_history(name)`| gets the current/voltage history for a component during transient analysis|
 |`times`|List of the time points generated in the last transient run|
-|`get_components()`|Get the components list (NEED for `visualise()`|
 |`visualise(components, filename)`|Draws a circuit schematic into a `.png` or `.svg` with the name `filename`|
 
 ## Steps
@@ -46,7 +46,7 @@ pip install .
 2. Create a circuit - `c = stampsim.Circuit()`
 3. Add all the compoenents (see examples)
 4. Either `solve()` for DC or `transient(t_end, dt)` for transient behaviour
-5. (Optional) Visualise using `visualise(c.get_components(), "filename.extension")`
+5. (Optional) Visualise using `visualise("filename.extension")`
  
 ## Examples
 ### DC Voltage Divider
@@ -59,7 +59,7 @@ c.add_resistor("R1", 1, 2, ohms=1000)
 c.add_resistor("R2", 2, 0, ohms=1000)
 
 c.solve()
-c.visualise(c.get_components(), "dc_divider.svg")
+c.visualise("dc_divider.svg")
 print(c.voltage("R2")) #2.5
 print(c.current("R1")) #0.0025
 ```
