@@ -5,15 +5,21 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(CAIRO REQUIRED IMPORTED_TARGET cairo)
 
-include_directories(include)
+add_library(circuitcore STATIC src/components.cpp src/visualise.cpp)
+target_include_directories(circuitcore PUBLIC include)
+target_link_libraries(circuitcore PUBLIC PkgConfig::CAIRO)
 
-add_executable(circuits examples/main.cpp src/components.cpp src/visualise.cpp)
-
-
-
-target_link_libraries(circuits PRIVATE PkgConfig::CAIRO)
-
+if(SKBUILD)
+    find_package(pybind11 CONFIG REQUIRED)
+    pybind11_add_module(_core python/bindings.cpp)
+    target_link_libraries(_core PRIVATE circuitcore)
+    install(TARGETS _core DESTINATION circuitsim)
+else()
+    add_executable(circuits examples/main.cpp)
+    target_link_libraries(circuits PRIVATE circuitcore)
+endif()

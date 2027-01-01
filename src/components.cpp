@@ -113,6 +113,10 @@ double Inductor::get_value() const{
     return L;
 }
 
+const std::vector<double>& Circuit::get_times() const{
+    return times;
+}
+
 const std::vector<std::unique_ptr<Component>>& Circuit::get_components() const {
     return components;
 }
@@ -451,6 +455,14 @@ void Circuit::solve(){
 //Getting voltages/current of a specific component
 double Circuit::get_voltage(const std::string& name){
     return find(name)->across(V);  
+}
+
+double Circuit::get_voltage(const std::string& name, double t){
+    int idx = std::lround(t/dt);
+    if (idx < 0 || idx >= static_cast<int>(history.size())){
+        throw std::runtime_error("Requested time out of recorded history range");
+    }
+    return find(name)->across(history[idx]);
 }
 
 double Circuit::get_current(const std::string& name){

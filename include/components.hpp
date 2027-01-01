@@ -113,7 +113,6 @@ class Circuit{
         const Component* find(const std::string& name) const;
         void build_matrix();
         void gaussian_elimination();
-        void transient(double t_end, double dt);
     public:
         void add_resistor(const std::string& name, int n1, int n2, double value);
         void add_capacitor(const std::string& name, int n1, int n2, double value);
@@ -121,10 +120,13 @@ class Circuit{
         void add_current_source(const std::string& name, int n_from, int n_to, double value);
         void add_voltage_source(const std::string& name, int n_plus, int n_minus, double value);
         void solve();
+        void transient(double t_end, double dt);
         double get_voltage(const std::string& name);
+        double get_voltage(const std::string& name, double t);
         double get_current(const std::string& name);
         double get_current(const std::string& name, double t);
         int get_node_amt();
+        const std::vector<double>& get_times() const;
         const std::vector<std::unique_ptr<Component>>& get_components() const;
         
 };
