@@ -149,6 +149,14 @@ void VoltageSource::row_setter(int r){
     row = r;
 }
 
+void Circuit::check_name(const std::string& name) const{
+    for (const auto& comp : components){
+        if (comp->get_name() == name){
+            throw std::runtime_error("A component named " + name + " already exists");
+        }
+    }
+}
+
 //Currrents
 //positive = current flowing from n1 to n2 through the source
 double CurrentSource::current(const std::vector<double>& V, const std::vector<double>& V_prev) const{
@@ -297,6 +305,10 @@ void Circuit::add_resistor(const std::string &name, int n1, int n2, double value
         n2 - second node
         value - value of the resisitor
     */
+    check_name(name);
+    if (value <= 0){
+        throw std::runtime_error("Resistance must be positive");
+    }
     if (n1 < 0 || n2 < 0){
         throw std::runtime_error("Node numbers can't be negative");
     }
@@ -315,6 +327,7 @@ void Circuit::add_current_source(const std::string &name, int n_from, int n_to, 
         n2 - second node
         value - value of the current source
     */
+    check_name(name);
     if (n_from < 0 || n_to < 0){
         throw std::runtime_error("Node numbers can't be negative");
     }
@@ -333,6 +346,10 @@ void Circuit::add_capacitor(const std::string &name, int n1, int n2, double valu
         n2 - second node
         value - value of the capacitor
     */
+    check_name(name);
+    if (value <= 0){
+        throw std::runtime_error("Capacitance must be positive");
+    }
     if (n1 < 0 || n2 < 0){
         throw std::runtime_error("Node numbers can't be negative");
     }
@@ -353,6 +370,7 @@ void Circuit::add_voltage_source(const std::string &name, int n_plus, int n_minu
         n2 - second node
         value - value of the voltage source
     */
+    check_name(name);
     if (n_plus < 0 || n_minus < 0){
         throw std::runtime_error("Node numbers can't be negative");
     }
@@ -372,6 +390,10 @@ void Circuit::add_inductor(const std::string &name, int n1, int n2, double value
         n2 - second node
         value - value of the inductor
     */
+    check_name(name);
+    if (value <= 0){
+        throw std::runtime_error("Inductance must be positive");
+    }
     if (n1 < 0 || n2 < 0){
         throw std::runtime_error("Node numbers can't be negative");
     }
@@ -514,6 +536,9 @@ void Circuit::transient(double t_end, double dt){
         t_end - how long the simulation will last for
         dt - the time steps
     */
+    if (dt <= 0 || t_end <= 0){
+        throw std::runtime_error("t_end and dt must both be positive");
+    }
     this->dt = dt;
     //Change behaviour from DC to transient
     this->dt = dt;

@@ -120,6 +120,7 @@ class Circuit{
         void add_current_source(const std::string& name, int n_from, int n_to, double value);
         void add_voltage_source(const std::string& name, int n_plus, int n_minus, double value);
         void solve();
+        void check_name(const std::string& name) const;
         void transient(double t_end, double dt);
         double get_voltage(const std::string& name);
         double get_voltage(const std::string& name, double t);
