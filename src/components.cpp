@@ -542,16 +542,26 @@ void Circuit::transient(double t_end, double dt){
         solve();
         times.push_back(t);
         history.push_back(V);
+
+        //set the previous values to this step's so the next step knows
+        for (auto* cap : capacitors) {
+            cap->set_v_prev(cap->across(V));
+        }
+        for (auto* ind : inductors) {
+            ind->set_i_prev(V[ind->get_row()]);
+        }
     }
-    //set the previous current to this one so the next one knows
+
+    //Back to DC behaviour so a later solve() is a true DC analysis
     for (auto* cap : capacitors) {
         cap->set_transience(false);
     }
     for (auto* ind : inductors) {
         ind->set_transience(false);
     }
-    
 }
+    
+
 
 std::vector<double> Circuit::get_voltage_history(const std::string& name) const {
     /*
