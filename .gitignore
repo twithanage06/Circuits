@@ -6,6 +6,11 @@ compile_commands.json
 cmake_install.cmake
 tests.cpp
 
+build/
+.venv/
+circuits
+tests
+*.a
 
 *.o
 *.png
