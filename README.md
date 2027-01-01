@@ -37,7 +37,7 @@ pip install .
 |`transient(t_end, dt)`|Simulate transient behaviour from time = 0 to time = `t_end` with steps of `dt`|
 |`voltage(name) / voltage(name, t)`|Gets voltage across a component at time = `t`|
 |`current(name) / current(name, t)`|Gets current across a component at time = `t`|
-|`get_voltage_history(name) / get_current_history(name)`| gets the current/voltage history for a component during transient analysis|
+|`voltages(name) / currents(name)`| gets the current/voltage history for a component during transient analysis|
 |`times`|List of the time points generated in the last transient run|
 |`visualise(components, filename)`|Draws a circuit schematic into a `.png` or `.svg` with the name `filename`|
 
