@@ -46,6 +46,7 @@ PYBIND11_MODULE(_core, m) {
                  return std::filesystem::absolute(filename).string();
              },
              py::arg("filename") = "circuit.png")
+             .def_property_readonly("times", &Circuit::get_times)
         .def("voltages", &Circuit::get_voltage_history, py::arg("name"))
         .def("currents", &Circuit::get_current_history, py::arg("name"));
 }

@@ -532,8 +532,9 @@ void Circuit::transient(double t_end, double dt){
     //Should always start at 0
     times.push_back(0.0);
     history.push_back(std::vector<double>(nodes + vsources.size(), 0.0));
-
-    for (double t = dt; t <= t_end; t += dt){
+    const int steps = static_cast<int>(std::lround(t_end / dt));
+    for (int k = 1; k <= steps; k++){
+        double t = k * dt;
         //keep building and storing the values until t_end
         build_matrix();
         solve();
