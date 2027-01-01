@@ -39,7 +39,7 @@ class CurrentSource: public Component{
 class VoltageSource: public Component{
     private:
         double E;
-        int row;
+        int row; //row in the matrix G
     public:
         VoltageSource(const std::string& name, int n1, int n2, double value): Component(name,n1,n2),  E(value) {}
         void stamp(std::vector<std::vector<double>>& G, std::vector<double>& I) const override;
@@ -67,8 +67,6 @@ class Capacitor: public Component{
         double dt = 0;
         double v_prev = 0;
         bool transient = false;
-        
-
     public:
         Capacitor(const std::string& name, int n1, int n2, double value): Component(name,n1,n2), C(value) {}
         void stamp(std::vector<std::vector<double>>& G, std::vector<double>& I) const override;
@@ -113,15 +111,16 @@ class Circuit{
         std::vector<double> V; //Voltage at each node
         std::vector<std::unique_ptr<Component>> components; //The components that make the circuit
         const Component* find(const std::string& name) const;
+        void build_matrix();
+        void gaussian_elimination();
+        void transient(double t_end, double dt);
     public:
         void add_resistor(const std::string& name, int n1, int n2, double value);
         void add_capacitor(const std::string& name, int n1, int n2, double value);
         void add_inductor(const std::string& name, int n1, int n2, double value);
-        void add_current_source(const std::string& name, int n1, int n2, double value);
-        void add_voltage_source(const std::string& name, int n1, int n2, double value);
-        void build_matrix();
+        void add_current_source(const std::string& name, int n_from, int n_to, double value);
+        void add_voltage_source(const std::string& name, int n_plus, int n_minus, double value);
         void solve();
-        void transient(double t_end, double dt);
         double get_voltage(const std::string& name);
         double get_current(const std::string& name);
         double get_current(const std::string& name, double t);

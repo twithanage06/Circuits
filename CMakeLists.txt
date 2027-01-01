@@ -12,8 +12,8 @@ pkg_check_modules(CAIRO REQUIRED IMPORTED_TARGET cairo)
 include_directories(include)
 
 add_executable(circuits examples/main.cpp src/components.cpp src/visualise.cpp)
-add_executable(tests tests.cpp src/components.cpp src/visualise.cpp)
+
 
 
 target_link_libraries(circuits PRIVATE PkgConfig::CAIRO)
-target_link_libraries(tests PRIVATE PkgConfig::CAIRO)
+

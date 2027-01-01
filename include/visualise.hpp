@@ -22,7 +22,7 @@ enum class Type{
     Parallel
 };
 
-struct Block{
+struct Block{ //works much like a tree
     Type branch;
     int n1, n2;
     const Component* comp = nullptr;

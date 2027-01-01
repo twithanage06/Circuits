@@ -4,6 +4,9 @@ Makefile
 compile_commands.json
 
 cmake_install.cmake
-tests
-circuits
-vis
+tests.cpp
+
+
+*.o
+*.png
+*.svg
