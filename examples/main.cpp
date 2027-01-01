@@ -1,6 +1,6 @@
 #include "components.hpp"
 #include "visualise.hpp"
-#include <print>
+#include <iostream>
 
 int main(){
     Circuit c;
@@ -9,6 +9,6 @@ int main(){
     c.add_inductor("L1", 2, 0, 100);
     c.solve();
     double c_r1 = c.get_current("r1");
-    std::print("{}", c_r1);
+    std::cout<<c_r1<<std::endl;
     return 0;
 }

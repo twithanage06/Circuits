@@ -550,3 +550,41 @@ void Circuit::transient(double t_end, double dt){
     }
 }
 
+std::vector<double> Circuit::get_voltage_history(const std::string& name) const {
+    /*
+    Returns a history of voltages for a component for transient analysis
+    Inputs:
+        name - name of the component
+    Outputs:
+        result - the component's voltage history
+    */
+    const Component* comp = find(name);
+    std::vector<double> result;
+    result.reserve(history.size()); //allocate memory up front since we know how many values need to be put in
+    for (const std::vector<double>& step : history) {
+        result.push_back(comp->across(step));
+    }
+    return result;
+}
+
+std::vector<double> Circuit::get_current_history(const std::string& name) const {
+    /*
+    Returns a history of currents for a component for transient analysis
+    Inputs:
+        name - name of the component
+    Outputs:
+        result - the component's current history
+    */
+    const Component* comp = find(name);
+    std::vector<double> result;
+    result.reserve(history.size());
+    std::vector<double> zeros(size, 0.0); //stands in for the step before t = 0 since everything starts uncharged
+    const std::vector<double>* prev = &zeros; //There is no step before the first one
+    for (size_t k = 0; k < history.size(); k++) {
+        if (k > 0) {
+            prev = &history[k - 1]; //Point at the previous step (no copy); capacitors need it for the change in voltage
+        }
+        result.push_back(comp->current(history[k], *prev));
+    }
+    return result;
+}

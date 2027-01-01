@@ -10,3 +10,23 @@ requires-python = ">=3.9"
 
 [tool.scikit-build]
 wheel.packages = ["python/circuitsim"]
+
+[project]
+name = "stampsim"
+version = "0.1.0"
+description = "A circuit simulator with DC/transient analysis and schematic drawing"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Thanuja Withanage" }]
+
+[tool.cibuildwheel]
+build = "cp310-* cp311-* cp312-* cp313-*"
+skip = "*-musllinux_* *_i686"
+test-command = "python -c \"import stampsim; stampsim.Circuit()\""
+
+[tool.cibuildwheel.linux]
+before-all = "dnf install -y cairo-devel"
+
+[tool.cibuildwheel.macos]
+before-all = "brew install cairo pkgconf"
+environment = { MACOSX_DEPLOYMENT_TARGET = "14.0" }

@@ -1,5 +1,7 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
+#include <pybind11/stl/filesystem.h>
+#include <filesystem>
 #include "components.hpp"
 #include "visualise.hpp"
 
@@ -38,11 +40,10 @@ PYBIND11_MODULE(_core, m) {
              py::overload_cast<const std::string&, double>(&Circuit::get_current),
              py::arg("name"), py::arg("t"))
 
-        .def_property_readonly("times", &Circuit::get_times)
-
         .def("visualise",
-             [](const Circuit& c, const std::string& filename) {
-                 visualise(c.get_components(), filename);
+             [](const Circuit& c, const std::filesystem::path& filename) {
+                 visualise(c.get_components(), filename.string());
+                 return std::filesystem::absolute(filename).string();
              },
              py::arg("filename") = "circuit.png");
 }

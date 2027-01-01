@@ -125,6 +125,8 @@ class Circuit{
         double get_voltage(const std::string& name, double t);
         double get_current(const std::string& name);
         double get_current(const std::string& name, double t);
+        std::vector<double> get_voltage_history(const std::string& name) const;
+        std::vector<double> get_current_history(const std::string& name) const;
         int get_node_amt();
         const std::vector<double>& get_times() const;
         const std::vector<std::unique_ptr<Component>>& get_components() const;

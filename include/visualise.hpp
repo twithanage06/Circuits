@@ -5,7 +5,6 @@
 #include <utility>
 #include <vector>
 #include <memory>
-#include <print>
 #include <cairo-svg.h>
 
 struct Point {
